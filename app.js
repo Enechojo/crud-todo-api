@@ -1,5 +1,8 @@
+require('dotenv').config();
+
 const express = require('express');
 const app = express();
+
 app.use(express.json()); // Parse JSON bodies
 
 let todos = [
@@ -12,9 +15,52 @@ app.get('/todos', (req, res) => {
   res.status(200).json(todos); // Send array as JSON
 });
 
+// GET Active (not completed) – Filter Read 
+app.get('/todos/active', (req, res) => {
+  const activeTodos = todos.filter((t) => !t.completed);
+  res.status(200).json(activeTodos);
+});
+
+// GET Completed – Filter Read 
+app.get('/todos/completed', (req, res) => {
+  const completed = todos.filter((t) => t.completed);
+  res.json(completed); // Custom Read!
+});
+
+// GET Single – Read by ID
+app.get('/todos/:id', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid todo ID' });
+  }
+
+  const todo = todos.find((t) => t.id === id);
+  if (!todo) {
+    return res.status(404).json({ message: 'Todo not found' });
+  }
+
+  res.status(200).json(todo);
+});
+
 // POST New – Create
 app.post('/todos', (req, res) => {
-  const newTodo = { id: todos.length + 1, ...req.body }; // Auto-ID
+  const { task, completed } = req.body || {};
+
+  if (typeof task !== 'string' || task.trim() === '') {
+    return res.status(400).json({ error: 'Task is required and must be a non-empty string' });
+  }
+
+  if (completed !== undefined && typeof completed !== 'boolean') {
+    return res.status(400).json({ error: 'Completed must be a boolean' });
+  }
+
+  const newTodo = {
+    id: todos.length + 1,
+    ...req.body,
+    task: task.trim(),
+    completed: completed ?? false,
+  }; // Auto-ID
+
   todos.push(newTodo);
   res.status(201).json(newTodo); // Echo back
 });
@@ -46,5 +92,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error!' });
 });
 
-const PORT = 3002;
-app.listen(PORT, () => console.log(`Server on port ${PORT}`));
+const PORT = process.env.PORT
+app.listen(PORT, () => console.log(`Server is listening on port localhost: ${PORT}`));
+
